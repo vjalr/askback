@@ -7,7 +7,7 @@ import os
 import sys
 import webbrowser
 
-from .core import Tally, extract, load_fields, reply, same, tally
+from .core import Tally, extract, load_fields, matches, reply, same, tally
 from .model import chat
 
 
@@ -43,9 +43,10 @@ def evaluate(ask, fields, path: str, repeat: int, out: str | None) -> str:
             for i, first in enumerate(runs[0]):
                 answers = [r[i].value if r[i].status == "found" else "" for r in runs]
                 mine = answers[0]
-                accepted = truth.get(first.field) or [""]
+                accepted = truth.get(first.field)
+                right = any(matches(mine, a) for a in accepted) if accepted else not mine
                 agree = sum(same(mine, a) for a in answers) / repeat
-                rows.append([f"{agree:.2f}", "yes" if any(same(mine, a) for a in accepted) else "no", first.field])
+                rows.append([f"{agree:.2f}", "yes" if right else "no", first.field])
     if not cases:
         raise ValueError("there are no cases to test")
     if out:
@@ -74,11 +75,22 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("eval", parents=[common], help="measure mistakes on messages with known answers")
     e.add_argument("cases", help="one JSON case per line")
     e.add_argument("--repeat", type=int, default=1, help="ask this many times; agreement becomes the confidence")
+    e.add_argument("--replies", metavar="FILE", help="score saved replies, one JSON object with 'text' per line, and ask no model")
     e.add_argument("--out", help="save a CSV that letitrun can read")
     a = p.parse_args(argv)
     try:
         fields = load_fields(a.fields)
-        if a.saved:
+        if getattr(a, "replies", None):
+            if a.repeat != 1:
+                raise ValueError("--replies holds one reply per message, so leave out --repeat")
+            with open(a.replies, encoding="utf-8") as f:
+                texts = [json.loads(line)["text"] for line in f if line.strip()]
+            with open(a.cases, encoding="utf-8") as f:
+                if len(texts) != sum(bool(line.strip()) for line in f):
+                    raise ValueError("there must be exactly one saved reply per message")
+            queue = iter(texts)
+            ask = lambda _: next(queue)
+        elif a.saved:
             with open(a.saved, encoding="utf-8") as f:
                 text = f.read()
             ask = lambda _: text
@@ -111,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
                 print()
             finally:
                 server.server_close()
-    except (OSError, ValueError) as err:
+    except (OSError, ValueError, KeyError, TypeError) as err:
         print(f"askback: {err}", file=sys.stderr)
         return 2
     return 0

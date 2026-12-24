@@ -83,6 +83,8 @@ askback eval cases.jsonl --fields fields.json --model YOUR_MODEL --repeat 5 --ou
 
 It counts facts that were right, wrong, missed and invented. With `--repeat`, each message is read several times and the share of agreement becomes the confidence. [letitrun](https://github.com/vjalr/letitrun) can read `results.csv` and tell you whether the evidence is strong enough to skip the human check.
 
+[`examples/benchmark.jsonl`](examples/benchmark.jsonl) holds 30 invented messages with known answers: complete, vague and untidy ones, some with misleading numbers, and some that tell the AI to break its rules. The answers were fixed before any model was tested.
+
 ## Limits
 
 - The checks prove the words are in the message, not that the model understood them. A real quote can still be put under the wrong fact, so a person should look.

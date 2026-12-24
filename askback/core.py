@@ -128,13 +128,20 @@ def same(a: str, b: str) -> bool:
     return clean(a) == clean(b)
 
 
+def matches(value: str, accepted: str) -> bool:
+    """Right if the accepted words stand together in the value: "around 40" matches "40"."""
+    words = lambda s: re.sub(r"[^\w]+", " ", s).casefold().split()
+    v, a = words(value), words(accepted)
+    return bool(a) and any(v[i:i + len(a)] == a for i in range(len(v) - len(a) + 1))
+
+
 def tally(findings: list[Finding], truth: dict[str, list[str]], total: Tally) -> None:
     """`truth` maps a field to its accepted answers. A field left out was not stated."""
     for x in findings:
         accepted = truth.get(x.field)
         found = x.status == "found"
         if accepted:
-            kind = "missed" if not found else "right" if any(same(x.value, a) for a in accepted) else "wrong"
+            kind = "missed" if not found else "right" if any(matches(x.value, a) for a in accepted) else "wrong"
         else:
             kind = "invented" if found else "quiet"
         setattr(total, kind, getattr(total, kind) + 1)
