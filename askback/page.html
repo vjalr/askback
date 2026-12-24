@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>askback</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1620);--ink:light-dark(#10212e,#e8f0f5);--soft:light-dark(#4d6170,#a5b8c5);--line:light-dark(#b8c7d1,#33495a);--hit:light-dark(#ffe58a,#6b5510);--no:light-dark(#a3271b,#ff9c8f)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1160px;margin:auto;padding:26px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+header{grid-column:1/-1}h1{font-size:32px;margin:0}h2{font-size:20px;margin:0 0 8px}p{margin:4px 0}
+textarea{width:100%;height:300px;font:inherit;padding:12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;resize:vertical}
+button{font:600 16px system-ui,sans-serif;min-height:44px;padding:8px 18px;margin:10px 8px 0 0;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.go{background:#0b6170;border-color:#0b6170;color:#fff}button:disabled{opacity:.55}:focus-visible{outline:3px solid #2a9fb5;outline-offset:2px}
+#seen{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:16px}mark{background:var(--hit);color:inherit;padding:1px 2px}
+dl{margin:0 0 20px}dt{font-weight:600;margin-top:10px}dd{margin:0;overflow-wrap:anywhere}.open{color:var(--soft)}.bad{color:var(--no)}[hidden]{display:none!important}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<header><h1>askback</h1><p>Only what the customer really said. Everything else becomes a question.</p><p id="msg" role="status"></p></header>
+<section><h2><label for="m">Customer message</label></h2><textarea id="m"></textarea><button class="go" id="read">Read the message</button><div id="seen" hidden></div></section>
+<section id="right" hidden><h2>What it says</h2><dl id="facts"></dl><h2><label for="r">Reply, ready to edit</label></h2><textarea id="r"></textarea>
+<button class="go" id="ok">Approve and save</button><button id="copy">Copy reply</button><p class="open">Nothing is sent. Approving saves the reply to a file on this computer.</p></section>
+</main><script>
+{const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;let now=null;
+const post=async(u,d)=>{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw Error(j.error||'The request was refused.');return j};
+const el=(t,s,c)=>{const e=document.createElement(t);e.textContent=s;if(c)e.className=c;return e};
+$('read').onclick=async()=>{const message=$('m').value;$('read').disabled=true;say('Reading…');
+ try{const d=await post('/read',{message});now={message,findings:d.findings,draft:d.reply};$('r').value=d.reply;$('right').hidden=$('seen').hidden=false;
+  $('facts').replaceChildren(...d.findings.flatMap(x=>[el('dt',x.field),x.status==='found'?el('dd',x.value):x.status==='missing'?el('dd','Not stated','open'):el('dd',`Refused "${x.value}": ${x.reason}`,'bad')]));
+  const spots=d.findings.filter(x=>x.status==='found').map(x=>[message.indexOf(x.quote),x.quote.length]).filter(s=>s[0]>=0).sort((a,b)=>a[0]-b[0]);
+  const box=$('seen');box.replaceChildren();let at=0;for(const[s,n]of spots){const e=s+n;if(e<=at)continue;const b=Math.max(s,at);box.append(message.slice(at,b),el('mark',message.slice(b,e)));at=e}box.append(message.slice(at));
+  $('ok').disabled=false;say('Check the facts and the reply.')}catch(e){say(e.message)}finally{$('read').disabled=false}};
+$('ok').onclick=async()=>{$('ok').disabled=true;try{const d=await post('/approve',{...now,reply:$('r').value});say('Saved to '+d.saved)}catch(e){say(e.message);$('ok').disabled=false}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('r').value);say('Copied.')}catch{say('The browser blocked copying.')}}}
+</script></body></html>

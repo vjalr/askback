@@ -1,0 +1,8 @@
+[
+  {"name": "event", "question": "What kind of event is it?"},
+  {"name": "guests", "question": "How many guests do you expect?"},
+  {"name": "date", "question": "What date is the event?"},
+  {"name": "place", "question": "Where will it be held?"},
+  {"name": "diets", "question": "Are there any dietary needs?"},
+  {"name": "budget", "question": "Do you have a budget in mind?", "required": false}
+]

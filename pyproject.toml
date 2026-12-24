@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "askback"
+version = "0.1.0"
+description = "Turn messy customer messages into checked facts and a reply that asks for what is missing."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{name = "Vijay Kondusamy Rathakrishnan"}]
+urls = {Homepage = "https://github.com/vjalr/askback"}
+
+[project.scripts]
+askback = "askback.cli:main"
+
+[tool.setuptools]
+packages = ["askback"]
+
+[tool.setuptools.package-data]
+askback = ["page.html"]
